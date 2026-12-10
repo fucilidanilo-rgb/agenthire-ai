@@ -476,7 +476,17 @@ export class AgentService {
 
     this.latestResult = result;
 
-    this.saveToLocalStorage(LS_ANALYSIS_KEY, result);
+    // PRIVACY:
+    // Non salvare il testo integrale del curriculum
+    // nello storico delle analisi in Local Storage.
+
+    this.saveToLocalStorage(LS_ANALYSIS_KEY, {
+      ...result,
+      application: {
+        ...result.application,
+        candidateCv: ''
+      }
+    });
 
     return result;
   }
@@ -492,17 +502,20 @@ export class AgentService {
     );
   }
 
+  // ─── CALCOLO COMPATIBILITÀ ──────────────────────────────────
+  // Percentuale deterministica basata sulle skill corrispondenti.
+  // Nessun valore casuale.
+  // Nessun minimo o massimo artificiale.
+  // Nessun bonus che alteri la percentuale.
+
   generateMatchScore(
     jobSkills: string[],
     cvSkills: string[],
-    bonus = 0
+    _bonus = 0
   ): number {
 
     if (jobSkills.length === 0) {
-      return Math.min(
-        97,
-        Math.floor(Math.random() * 20) + 55 + bonus
-      );
+      return 0;
     }
 
     const cvSet = new Set(
@@ -513,15 +526,8 @@ export class AgentService {
       s => cvSet.has(s.toLowerCase())
     ).length;
 
-    const base = Math.round(
+    return Math.round(
       (matches / jobSkills.length) * 100
-    );
-
-    const delta = Math.floor(Math.random() * 12) - 6;
-
-    return Math.min(
-      97,
-      Math.max(38, base + delta + bonus)
     );
   }
 
@@ -640,11 +646,13 @@ Cordiali saluti`;
     await new Promise(resolve => setTimeout(resolve, 1800));
 
     // TARGET: rileva settore OBIETTIVO dal solo campo goal
+
     const targetCategoryId = detectCategoryFromGoal(
       input.goal
     );
 
     // SOURCE: rileva settore attuale dal background
+
     const sourceCategoryId = detectCategory(
       '',
       input.background,
@@ -1080,7 +1088,7 @@ Cordiali saluti`;
         agentId: 'roadmap',
         agentName: 'Roadmap Agent',
         icon: '🗺️',
-        summary: `Piano 30/60/90 giorni costruito per ${isTransition ? 'la transizione' : 'l\'approfondimento'} verso ${targetCategoryLabel}. ${totalActions} azioni concrete in 3 fasi: fondamenta (30gg) → portfolio (60gg) → visibilità e candidature (90gg).`,
+        summary: `Piano 30/60/90 giorni costruito per ${isTransition ? 'la transizione' : 'l\'approfondimento'} verso ${targetCategoryLabel}. ${totalActions} azioni concrete in 3 fasi: fondamentali (30gg) → portfolio (60gg) → visibilità e candidature (90gg).`,
       },
     ];
   }
